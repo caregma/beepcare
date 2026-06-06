@@ -2,16 +2,24 @@ const pool = require('../db');
 const twilio = require('twilio');
 const { v4: uuidv4 } = require('uuid');
 
-const twilioClient = twilio(
-  process.env.TWILIO_ACCOUNT_SID,
-  process.env.TWILIO_AUTH_TOKEN
-);
+// Initialize Twilio only if credentials are valid
+let twilioClient = null;
+if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_ACCOUNT_SID.startsWith('AC')) {
+  try {
+    twilioClient = twilio(
+      process.env.TWILIO_ACCOUNT_SID,
+      process.env.TWILIO_AUTH_TOKEN
+    );
+  } catch (err) {
+    console.log('Twilio not initialized - using local testing mode');
+  }
+}
 
 // Send SMS notification via Twilio
 const sendSMS = async (phoneNumber, message) => {
   try {
-    if (!phoneNumber || !process.env.TWILIO_PHONE_NUMBER) {
-      console.log('Skipping SMS: no phone or Twilio not configured');
+    if (!phoneNumber || !twilioClient || !process.env.TWILIO_PHONE_NUMBER) {
+      console.log('Skipping SMS: Twilio not configured (local testing mode)');
       return;
     }
 
